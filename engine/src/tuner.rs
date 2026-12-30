@@ -203,7 +203,8 @@ fn estimate(m: &ModelSpec, hot_bpw: f64, cold_bpw: f64, body_bpw: f64, download_
         });
     }
 
-    let kv_gib = kv_budget_gib(m, b);\n    let vram_for_model = b.usable_vram_gib - VRAM_RUNTIME_GIB - kv_gib;
+    let kv_gib = kv_budget_gib(m, b);
+    let vram_for_model = b.usable_vram_gib - VRAM_RUNTIME_GIB - kv_gib;
     let cache_gib = vram_for_model - body / GIB;
     if cache_gib < 0.0 {
         return None;
