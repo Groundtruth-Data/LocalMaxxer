@@ -554,6 +554,27 @@ mod qwen4_low_vram_tests {
     }
 
     #[test]
+    fn quality_selection_tracks_the_actual_ram_budget() {
+        let qwen = catalog::MODELS.iter().find(|m| m.id == "qwen4-35b-a3b").unwrap();
+
+        // 32 GB installed: the existing 7.75 GiB reserve leaves ~24.25 GiB
+        // available for mapped expert pages, enough for the Q5 expert set.
+        let high_ram = low_vram_budget();
+        let best = best_plan(qwen, &high_ram).unwrap();
+        assert_eq!(best.pack_id, "ud_q5_k_m");
+        assert_eq!(best.mode, "dynamic-cache");
+
+        // 24 GB installed: the same reserve leaves ~16.25 GiB. The planner
+        // should prefer Q4 over silently selecting a disk-assisted Q5 plan.
+        let mut constrained = low_vram_budget();
+        constrained.ram_total_gib = 24.0;
+        constrained.ram_budget_gib = 16.25;
+        let best = best_plan(qwen, &constrained).unwrap();
+        assert_eq!(best.pack_id, "q4_k_m");
+        assert_ne!(best.mode, "disk-assisted");
+    }
+
+    #[test]
     fn four_gb_profile_is_not_enabled_for_cpu_only_or_large_gpu() {
         let mut b = low_vram_budget();
         b.cpu_only = true;
